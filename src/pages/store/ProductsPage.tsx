@@ -101,6 +101,9 @@ export function ProductsPage() {
   if (deviceModelParam) params.deviceModel = deviceModelParam
   if (minPriceParam) params.minPrice = minPriceParam
   if (maxPriceParam) params.maxPrice = maxPriceParam
+  // groupByDesign: show 1 card per unique design — skip when deviceModel filter is active
+  // (when user picks a phone model, show ALL designs for that model, no dedup needed)
+  if (!deviceModelParam) params.groupByDesign = "true"
 
   const { data: productsData, isLoading } = useQuery({
     queryKey: ["products", params],

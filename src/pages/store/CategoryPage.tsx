@@ -52,6 +52,8 @@ export function CategoryPage() {
       const params: any = { category: category._id, limit: 40 }
       if (selectedBrand) params.brand = selectedBrand
       if (selectedModel) params.deviceModels = selectedModel
+      // groupByDesign: 1 card per design when no specific model selected
+      if (!selectedModel) params.groupByDesign = "true"
       return productApi.getAll(params)
     },
     enabled: !!category?._id,

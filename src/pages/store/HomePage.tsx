@@ -52,6 +52,18 @@ export function HomePage() {
 
   const featured = featuredData?.data?.data || []
   const allProducts = allProductsData?.data?.data || []
+
+  // Deduplicate allProducts by designSlug for New Arrivals section
+  // — same design shows only once; on click user can pick other phone models
+  const dedupedNewArrivals = (() => {
+    const seen = new Set<string>()
+    return allProducts.filter((p: any) => {
+      const key = p.designSlug || p._id
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  })()
   const categories = (categoriesData?.data?.data || []).filter((c: any) => !c.parentCategory)
   const brands = brandsData?.data?.data || []
   const allBanners = bannersData?.data?.data || []
@@ -600,7 +612,7 @@ export function HomePage() {
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-2 sm:gap-2.5 md:gap-3">
-                {allProducts.slice(0, 10).map((product: any) => (
+                {dedupedNewArrivals.slice(0, 10).map((product: any) => (
                   <ProductCard key={product._id} product={product} />
                 ))}
               </div>
