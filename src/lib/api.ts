@@ -93,7 +93,8 @@ export const catalogApi = {
 export const cartApi = {
   get: () => api.get("/cart"),
   add: (productId: string, quantity: number) => api.post("/cart", { productId, quantity }),
-  update: (productId: string, quantity: number) => api.put("/cart", { productId, quantity }),
+  addCustom: (customDesign: any, quantity: number) => api.post("/cart", { isCustom: true, customDesign, quantity }),
+  update: (productId: string, quantity: number) => api.put("/cart", { productId, itemId: productId, quantity }),
   remove: (productId: string) => api.delete(`/cart/${productId}`),
   clear: () => api.delete("/cart/clear"),
 }
@@ -165,4 +166,21 @@ export const bannerApi = {
 // ── Social Posts ──────────────────────────────────────────────────────────
 export const socialPostApi = {
   getActive: () => api.get("/social-posts/active"),
+}
+
+// ── Custom Design ─────────────────────────────────────────────────────────
+export const customApi = {
+  getOptions: () => api.get("/custom/options"),
+  uploadImage: (file: File) => {
+    const form = new FormData()
+    form.append("image", file)
+    return api.post("/custom/upload", form, { headers: { "Content-Type": "multipart/form-data" } })
+  },
+  generatePreview: (data: {
+    tempFilename: string
+    type: "phone-cover" | "2d-product"
+    targetId: string
+    caseType?: string
+    templateId?: string
+  }) => api.post("/custom/preview", data),
 }

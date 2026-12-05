@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { ChevronLeft, MapPin, Package, CreditCard, X, Download } from "lucide-react"
 import { orderApi } from "../../lib/api"
-import { formatDate, formatPrice, ORDER_STATUS_COLORS, ORDER_STATUS_LABELS } from "../../lib/utils"
+import { formatDate, formatPrice, getImageUrl, ORDER_STATUS_COLORS, ORDER_STATUS_LABELS } from "../../lib/utils"
 import { SEO } from "../../components/ui/SEO"
 
 export function OrderDetailPage() {
@@ -106,7 +106,15 @@ export function OrderDetailPage() {
         <div className="space-y-3">
           {order.items.map((item: any, i: number) => (
             <div key={i} className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-muted shrink-0" />
+              <div className="w-12 h-12 rounded-xl bg-muted shrink-0 overflow-hidden">
+                {(item.customDesign?.previewUrl || item.customDesign?.imageUrl || item.image) && (
+                  <img
+                    src={getImageUrl(item.customDesign?.previewUrl || item.customDesign?.imageUrl || item.image)}
+                    alt={item.name}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium line-clamp-1">{item.name}</p>
                 <p className="text-xs text-muted-foreground">Qty: {item.quantity} × {formatPrice(item.price)}</p>

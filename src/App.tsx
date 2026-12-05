@@ -16,6 +16,7 @@ const ProductsPage = lazy(() => import('./pages/store/ProductsPage').then(m => (
 const ProductDetailPage = lazy(() => import('./pages/store/ProductDetailPage').then(m => ({ default: m.ProductDetailPage })))
 const CategoryPage = lazy(() => import('./pages/store/CategoryPage').then(m => ({ default: m.CategoryPage })))
 const PhoneCoversHubPage = lazy(() => import('./pages/store/PhoneCoversHubPage').then(m => ({ default: m.PhoneCoversHubPage })))
+const CustomDesignPage = lazy(() => import('./pages/store/CustomDesignPage').then(m => ({ default: m.CustomDesignPage })))
 const CartPage = lazy(() => import('./pages/store/CartPage').then(m => ({ default: m.CartPage })))
 const CheckoutPage = lazy(() => import('./pages/store/CheckoutPage').then(m => ({ default: m.CheckoutPage })))
 const OrderSuccessPage = lazy(() => import('./pages/store/OrderSuccessPage').then(m => ({ default: m.OrderSuccessPage })))
@@ -70,6 +71,7 @@ export default function App() {
                     <Route path="products" element={<ProductsPage />} />
                     <Route path="products/:slug" element={<ProductDetailPage />} />
                     <Route path="phone-covers" element={<PhoneCoversHubPage />} />
+                    <Route path="custom-design" element={<CustomDesignPage />} />
                     <Route path="categories/:slug" element={<CategoryPage />} />
                     <Route path="cart" element={<CartPage />} />
                     <Route path="track" element={<OrderTrackingPage />} />

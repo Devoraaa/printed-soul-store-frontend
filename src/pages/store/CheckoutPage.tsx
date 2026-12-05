@@ -306,7 +306,11 @@ export function CheckoutPage() {
     const orderEmail = isAuthenticated && user?.email ? user.email : form.email
 
     const payload = {
-      items: items.map(i => ({ productId: i.product._id, quantity: i.quantity, productObj: i.product })),
+      items: items.map((i: any) =>
+        i.isCustom
+          ? { isCustom: true, name: i.name, quantity: i.quantity, customDesign: i.customDesign }
+          : { productId: i.product._id, quantity: i.quantity, productObj: i.product }
+      ),
       guestEmail: orderEmail,
       guestName: form.fullName.trim(),
       guestPhone: form.phone.trim(),
@@ -716,22 +720,30 @@ export function CheckoutPage() {
               </h2>
 
               <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2 mb-6">
-                {items.map((item) => (
-                  <div key={item.product._id} className="flex gap-4">
-                    <div className="h-16 w-16 bg-gray-100 rounded-xl overflow-hidden shrink-0 border border-gray-100">
-                      <img 
-                        src={getImageUrl(item.product.images?.[0])} 
-                        alt={item.product.name} 
-                        className="h-full w-full object-cover" 
-                      />
+                {items.map((item: any) => {
+                  const itemId = item._id || item.product?._id
+                  const itemName = item.isCustom ? item.name : item.product?.name
+                  const itemImg = item.isCustom
+                    ? getImageUrl(item.customDesign?.previewUrl || `/uploads/temp/${item.customDesign?.tempFilename}`)
+                    : getImageUrl(item.product?.images?.[0])
+
+                  return (
+                    <div key={itemId} className="flex gap-4">
+                      <div className="h-16 w-16 bg-gray-100 rounded-xl overflow-hidden shrink-0 border border-gray-100">
+                        <img 
+                          src={itemImg} 
+                          alt={itemName} 
+                          className="h-full w-full object-cover" 
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-sm font-bold text-gray-900 truncate">{itemName}</h4>
+                        <p className="text-xs text-gray-500 mt-0.5">Qty: {item.quantity}</p>
+                        <p className="text-sm font-black text-gray-900 mt-1">{formatPrice(item.price)}</p>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-bold text-gray-900 truncate">{item.product.name}</h4>
-                      <p className="text-xs text-gray-500 mt-0.5">Qty: {item.quantity}</p>
-                      <p className="text-sm font-black text-gray-900 mt-1">{formatPrice(item.product.price)}</p>
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
 
               <div className="border-t border-gray-100 pt-4 space-y-3 mb-6">

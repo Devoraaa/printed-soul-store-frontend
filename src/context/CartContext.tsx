@@ -2,8 +2,24 @@ import React, { createContext, useContext, useState, useEffect, type ReactNode }
 import { cartApi } from "../lib/api"
 import { useAuth } from "./AuthContext"
 
-interface CartItem {
-  product: { _id: string; name: string; price: number; images: string[]; slug: string; stock: number }
+export interface CartItem {
+  _id?: string
+  product?: { _id: string; name: string; price: number; images: any[]; slug: string; stock: number; category?: any }
+  isCustom?: boolean
+  name?: string
+  customDesign?: {
+    tempFilename: string
+    originalName: string
+    mimeType: string
+    size: number
+    previewFilename?: string
+    previewUrl?: string
+    productType: "phone-cover" | "2d-product" | "upload-only"
+    categoryName?: string
+    targetId?: string
+    targetName?: string
+    caseType?: string
+  }
   quantity: number
   price: number
 }
@@ -14,8 +30,9 @@ interface CartContextType {
   totalItems: number
   isLoading: boolean
   addToCart: (productId: string, quantity?: number) => Promise<void>
-  updateQuantity: (productId: string, quantity: number) => Promise<void>
-  removeFromCart: (productId: string) => Promise<void>
+  addCustomToCart: (customDesign: any, quantity?: number) => Promise<void>
+  updateQuantity: (itemIdOrProductId: string, quantity: number) => Promise<void>
+  removeFromCart: (itemIdOrProductId: string) => Promise<void>
   clearCart: () => Promise<void>
   refreshCart: () => Promise<void>
 }
@@ -41,37 +58,61 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const addToCart = async (productId: string, quantity = 1) => {
     setIsLoading(true)
-    await cartApi.add(productId, quantity)
-    await refreshCart()
-    setIsLoading(false)
+    try {
+      await cartApi.add(productId, quantity)
+      await refreshCart()
+    } finally {
+      setIsLoading(false)
+    }
   }
 
-  const updateQuantity = async (productId: string, quantity: number) => {
+  const addCustomToCart = async (customDesign: any, quantity = 1) => {
     setIsLoading(true)
-    await cartApi.update(productId, quantity)
-    await refreshCart()
-    setIsLoading(false)
+    try {
+      await cartApi.addCustom(customDesign, quantity)
+      await refreshCart()
+    } finally {
+      setIsLoading(false)
+    }
   }
 
-  const removeFromCart = async (productId: string) => {
+  const updateQuantity = async (itemIdOrProductId: string, quantity: number) => {
     setIsLoading(true)
-    await cartApi.remove(productId)
-    await refreshCart()
-    setIsLoading(false)
+    try {
+      await cartApi.update(itemIdOrProductId, quantity)
+      await refreshCart()
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const removeFromCart = async (itemIdOrProductId: string) => {
+    setIsLoading(true)
+    try {
+      await cartApi.remove(itemIdOrProductId)
+      await refreshCart()
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const clearCart = async () => {
     setIsLoading(true)
-    await cartApi.clear()
-    setItems([])
-    setTotalAmount(0)
-    setIsLoading(false)
+    try {
+      await cartApi.clear()
+      setItems([])
+      setTotalAmount(0)
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0)
 
   return (
-    <CartContext.Provider value={{ items, totalAmount, totalItems, isLoading, addToCart, updateQuantity, removeFromCart, clearCart, refreshCart }}>
+    <CartContext.Provider
+      value={{ items, totalAmount, totalItems, isLoading, addToCart, addCustomToCart, updateQuantity, removeFromCart, clearCart, refreshCart }}
+    >
       {children}
     </CartContext.Provider>
   )

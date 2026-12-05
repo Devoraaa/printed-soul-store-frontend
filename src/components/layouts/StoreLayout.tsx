@@ -201,6 +201,14 @@ export function StoreLayout() {
               >
                 Shop All
               </Link>
+
+              <Link
+                to="/custom-design"
+                onMouseEnter={handleMenuClose}
+                className={getLinkClasses("/custom-design")}
+              >
+                Custom Design
+              </Link>
             </nav>
 
             {/* ─── Action Icons ────────────────────── */}
@@ -361,6 +369,15 @@ export function StoreLayout() {
                     <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
                   </Link>
                 ))}
+
+                <Link
+                  to="/custom-design"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-neutral-900 hover:bg-neutral-50 transition-colors"
+                >
+                  <span>Custom Design</span>
+                  <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
+                </Link>
 
                 <Link
                   to="/products"

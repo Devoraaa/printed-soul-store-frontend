@@ -72,12 +72,21 @@ export function CartPage() {
 
           {items.map((item: any) => {
             const product = item.product
+            const itemId = item._id || product?._id
+            const itemName = item.isCustom ? item.name : product?.name
+            const itemMaxStock = item.isCustom ? 99 : (product?.stock ?? 99)
+            const itemImg = item.isCustom
+              ? getImageUrl(item.customDesign?.previewUrl || `/uploads/temp/${item.customDesign?.tempFilename}`)
+              : (product?.images?.[0] ? getImageUrl(product.images[0]) : "/placeholder.png")
+            const itemCat = item.isCustom ? (item.customDesign?.categoryName || "Custom Print") : (product?.category?.name || "Printed Soul")
+            const itemHref = !item.isCustom && product?.slug ? `/products/${product.slug}` : "/custom-design"
+
             return (
-              <div key={product._id} className="flex gap-4 p-4 sm:p-5 rounded-3xl border border-black/[0.06] bg-white shadow-sm hover:shadow-md transition-shadow">
+              <div key={itemId} className="flex gap-4 p-4 sm:p-5 rounded-3xl border border-black/[0.06] bg-white shadow-sm hover:shadow-md transition-shadow">
                 <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-[#F8F5F0] border border-black/[0.05] shrink-0 p-1 flex items-center justify-center">
                   <img
-                    src={product.images?.[0] ? getImageUrl(product.images[0]) : "/placeholder.png"}
-                    alt={product.name}
+                    src={itemImg}
+                    alt={itemName}
                     className="w-full h-full object-cover rounded-xl"
                   />
                 </div>
@@ -85,10 +94,10 @@ export function CartPage() {
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">
-                      {product.category?.name || "Printed Soul"}
+                      {itemCat}
                     </span>
-                    <Link to={`/products/${product.slug}`} className="font-bold text-sm sm:text-base text-neutral-900 hover:text-neutral-600 line-clamp-1 block mt-0.5">
-                      {product.name}
+                    <Link to={itemHref} className="font-bold text-sm sm:text-base text-neutral-900 hover:text-neutral-600 line-clamp-1 block mt-0.5">
+                      {itemName}
                     </Link>
                     <p className="text-xs font-semibold text-neutral-500 mt-1">{formatPrice(item.price)} each</p>
                   </div>
@@ -96,7 +105,7 @@ export function CartPage() {
                   <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
                     <div className="flex items-center border border-black/[0.08] rounded-full overflow-hidden bg-neutral-50 h-8">
                       <button 
-                        onClick={() => updateQuantity(product._id, item.quantity - 1)} 
+                        onClick={() => updateQuantity(itemId, item.quantity - 1)} 
                         disabled={isLoading} 
                         className="w-8 h-full flex items-center justify-center hover:bg-white text-neutral-600 hover:text-black transition-colors cursor-pointer"
                         aria-label="Decrease quantity"
@@ -105,8 +114,8 @@ export function CartPage() {
                       </button>
                       <span className="w-8 h-full flex items-center justify-center font-black text-xs text-neutral-900">{item.quantity}</span>
                       <button 
-                        onClick={() => updateQuantity(product._id, item.quantity + 1)} 
-                        disabled={isLoading || item.quantity >= product.stock} 
+                        onClick={() => updateQuantity(itemId, item.quantity + 1)} 
+                        disabled={isLoading || item.quantity >= itemMaxStock} 
                         className="w-8 h-full flex items-center justify-center hover:bg-white text-neutral-600 hover:text-black transition-colors cursor-pointer"
                         aria-label="Increase quantity"
                       >
@@ -117,7 +126,7 @@ export function CartPage() {
                     <div className="flex items-center gap-5">
                       <span className="font-black text-base text-neutral-900 tracking-tight">{formatPrice(item.price * item.quantity)}</span>
                       <button 
-                        onClick={() => removeFromCart(product._id)} 
+                        onClick={() => removeFromCart(itemId)} 
                         disabled={isLoading} 
                         className="text-neutral-400 hover:text-rose-600 transition-colors p-1 cursor-pointer"
                         aria-label="Remove item"

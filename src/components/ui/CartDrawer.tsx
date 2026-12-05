@@ -133,13 +133,24 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {cart.map((item: any) => (
-                    <div key={item.product._id} className="flex gap-3.5 p-3 rounded-2xl bg-white border border-black/[0.06] shadow-xs group">
+                  {cart.map((item: any) => {
+                    const itemId = item._id || item.product?._id
+                    const itemName = item.isCustom ? item.name : item.product?.name
+                    const itemPrice = item.isCustom ? item.price : (item.product?.price ?? item.price)
+                    const itemMaxStock = item.isCustom ? 99 : (item.product?.stock ?? 99)
+                    const itemImg = item.isCustom
+                      ? getImageUrl(item.customDesign?.previewUrl || `/uploads/temp/${item.customDesign?.tempFilename}`)
+                      : (item.product?.images?.[0] ? getImageUrl(item.product.images[0]) : "/placeholder.png")
+                    const itemCat = item.isCustom ? (item.customDesign?.categoryName || "Custom Print") : (item.product?.category?.name || "Accessory")
+                    const itemUrl = !item.isCustom && item.product?.slug ? `/products/${item.product.slug}` : "/custom-design"
+
+                    return (
+                    <div key={itemId} className="flex gap-3.5 p-3 rounded-2xl bg-white border border-black/[0.06] shadow-xs group">
                       {/* Image */}
-                      <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#F8F5F0] border border-black/[0.05] shrink-0 relative cursor-pointer" onClick={() => {onClose(); navigate(`/products/${item.product.slug}`)}}>
+                      <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#F8F5F0] border border-black/[0.05] shrink-0 relative cursor-pointer" onClick={() => {onClose(); navigate(itemUrl)}}>
                         <img 
-                          src={item.product.images?.[0] ? getImageUrl(item.product.images[0]) : "/placeholder.png"} 
-                          alt={item.product.name}
+                          src={itemImg} 
+                          alt={itemName}
                           className="w-full h-full object-cover"
                         />
                       </div>
@@ -147,14 +158,14 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                       {/* Info */}
                       <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
                         <div className="flex justify-between items-start gap-2">
-                          <div className="cursor-pointer min-w-0" onClick={() => {onClose(); navigate(`/products/${item.product.slug}`)}}>
+                          <div className="cursor-pointer min-w-0" onClick={() => {onClose(); navigate(itemUrl)}}>
                             <h3 className="font-bold text-xs sm:text-[13px] text-neutral-900 leading-tight line-clamp-2 hover:text-neutral-600 transition-colors">
-                              {item.product.name}
+                              {itemName}
                             </h3>
-                            <p className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider mt-0.5 truncate">{item.product.category?.name || "Accessory"}</p>
+                            <p className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider mt-0.5 truncate">{itemCat}</p>
                           </div>
                           <button 
-                            onClick={() => removeFromCart(item.product._id)}
+                            onClick={() => removeFromCart(itemId)}
                             className="text-neutral-400 hover:text-rose-600 p-1 transition-colors cursor-pointer shrink-0"
                             aria-label="Remove item"
                           >
@@ -166,14 +177,14 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                           {/* Quantity */}
                           <div className="flex items-center bg-neutral-100 rounded-full p-0.5 border border-black/[0.05]">
                             <button 
-                              onClick={() => updateQuantity(item.product._id, Math.max(1, item.quantity - 1))}
+                              onClick={() => updateQuantity(itemId, Math.max(1, item.quantity - 1))}
                               className="w-6 h-6 flex items-center justify-center text-neutral-600 hover:bg-white hover:text-black rounded-full transition-all cursor-pointer"
                             >
                               <Minus className="h-3 w-3" />
                             </button>
                             <span className="w-7 text-center text-xs font-bold text-neutral-900">{item.quantity}</span>
                             <button 
-                              onClick={() => updateQuantity(item.product._id, Math.min(item.product.stock, item.quantity + 1))}
+                              onClick={() => updateQuantity(itemId, Math.min(itemMaxStock, item.quantity + 1))}
                               className="w-6 h-6 flex items-center justify-center text-neutral-600 hover:bg-white hover:text-black rounded-full transition-all cursor-pointer"
                             >
                               <Plus className="h-3 w-3" />
@@ -182,12 +193,13 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                           
                           {/* Price */}
                           <div className="text-right">
-                            <p className="font-black text-sm text-neutral-900">{formatPrice(item.product.price * item.quantity)}</p>
+                            <p className="font-black text-sm text-neutral-900">{formatPrice(itemPrice * item.quantity)}</p>
                           </div>
                         </div>
                       </div>
                     </div>
-                  ))}
+                    )
+                  })}
                   
                   {/* Intelligent Related Products Section */}
                   {relatedProducts.length > 0 && (
