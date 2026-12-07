@@ -17,8 +17,8 @@ const CASE_TYPES = [
   { id: "dual-case", label: "Dual Case" },
   { id: "metal-case", label: "Metal Case" },
   { id: "glass-case", label: "Glass Case" },
-  { id: "hard-case", label: "Hard Case" },
-  { id: "soft-case", label: "Soft Case" },
+  // { id: "hard-case", label: "Hard Case" },
+  // { id: "soft-case", label: "Soft Case" },
 ]
 
 export function CustomDesignPage() {
@@ -85,7 +85,7 @@ export function CustomDesignPage() {
           source: "template" as const,
           label: pt.displayName || pt.name,
           categoryName: pt.category?.name || pt.displayName || pt.name,
-          basePrice: pt.basePrice || 499,
+          basePrice: pt.basePrice ?? null,
           templates: pt.templates || [],
         })),
     [productTemplates]
@@ -105,7 +105,7 @@ export function CustomDesignPage() {
         label: pt.displayName || pt.name,
         categoryName: pt.category?.name || pt.displayName || pt.name,
         categoryId: String(pt.category?._id || pt.category || ""),
-        basePrice: pt.basePrice || 499,
+        basePrice: pt.basePrice ?? null,
       }))
 
     const coveredCatIds = new Set(fromTemplates.map((t: any) => t.categoryId))
@@ -118,7 +118,7 @@ export function CustomDesignPage() {
         label: c.name,
         categoryName: c.name,
         categoryId: String(c._id),
-        basePrice: 499,
+        basePrice: c.basePrice ?? c.price ?? null,
       }))
 
     return [...fromCategories, ...fromTemplates]
@@ -130,10 +130,13 @@ export function CustomDesignPage() {
 
   const activePrice =
     mode === "phone-cover"
-      ? activeDevice?.basePrice || 499
+      ? activeDevice?.basePrice
       : mode === "2d-product"
-      ? active2DItem?.basePrice || 499
-      : activeUploadOnlyItem?.basePrice || 499
+      ? active2DItem?.basePrice
+      : activeUploadOnlyItem?.basePrice
+
+  const hasPrice = typeof activePrice === "number"
+  const totalPrice = hasPrice ? activePrice * quantity : 0
 
   const generatePreviewIfNeeded = async (
     tempFilename: string,
@@ -237,6 +240,10 @@ export function CustomDesignPage() {
     const targetId = mode === "phone-cover" ? selectedDeviceId : selectedTargetId
     if (!targetId) {
       setErrorMsg(mode === "phone-cover" ? "Please select your phone model." : "Please select a product.")
+      return
+    }
+    if (!hasPrice) {
+      setErrorMsg("Price not available for this product. Please choose another.")
       return
     }
     if (!isAuthenticated) {
@@ -429,7 +436,7 @@ export function CustomDesignPage() {
                         <option value="">Choose Phone Model...</option>
                         {brandDevices.map((d: any) => (
                           <option key={d._id} value={d._id}>
-                            {d.displayName} — ₹{d.basePrice || 499}
+                            {d.displayName}{d.basePrice != null ? ` — ${formatPrice(d.basePrice)}` : ""}
                           </option>
                         ))}
                       </select>
@@ -471,7 +478,7 @@ export function CustomDesignPage() {
                         <option value="">Choose Product...</option>
                         {activeList.map((pt: any) => (
                           <option key={pt._id} value={pt._id}>
-                            {pt.label} — ₹{pt.basePrice || 499}
+                            {pt.label}{pt.basePrice != null ? ` — ${formatPrice(pt.basePrice)}` : ""}
                           </option>
                         ))}
                       </select>
@@ -541,7 +548,13 @@ export function CustomDesignPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-xs text-neutral-500 font-semibold block">Price</span>
-                      <span className="text-2xl font-black text-neutral-900">{formatPrice(activePrice)}</span>
+                      <span className="text-2xl font-black text-neutral-900">
+                        {hasPrice ? formatPrice(totalPrice) : "—"}
+                      </span>
+                      {hasPrice && quantity > 1 && (
+                        <span className="text-[11px] text-neutral-500 font-semibold block">
+                           {formatPrice(activePrice)} × {quantity}
+                        </span> )}
                     </div>
                     <div className="flex items-center gap-2 border border-neutral-200 rounded-full px-2 py-1">
                       <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="w-7 h-7 font-bold cursor-pointer">-</button>
