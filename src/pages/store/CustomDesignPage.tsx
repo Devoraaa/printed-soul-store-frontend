@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import {
   Upload, Smartphone, Layers, Coffee, Sparkles, Loader2,
-  CheckCircle2, ShoppingBag, AlertCircle, Image as ImageIcon, RefreshCw
+  CheckCircle2, ShoppingBag, AlertCircle, Image as ImageIcon, RefreshCw, Trash2
 } from "lucide-react"
 import { customApi } from "../../lib/api"
 import { formatPrice, getImageUrl } from "../../lib/utils"
@@ -20,6 +20,42 @@ const CASE_TYPES = [
   // { id: "hard-case", label: "Hard Case" },
   // { id: "soft-case", label: "Soft Case" },
 ]
+
+function isGlassCaseSupportedDevice(device: any): boolean {
+  if (!device) return true
+  const brandName = String(device.brand?.name || device.brand?.slug || "").toLowerCase()
+  const modelName = String(device.displayName || device.name || "").toLowerCase()
+
+  const isAppleIphone = brandName.includes("apple") || modelName.includes("iphone")
+  const isSamsungSUltra =
+    (brandName.includes("samsung") || modelName.includes("samsung") || modelName.includes("galaxy")) &&
+    /\bs\s*\d*\s*ultra\b/i.test(modelName)
+
+  return isAppleIphone || isSamsungSUltra
+}
+
+function getAvailableCaseTypes(device: any) {
+  if (!device) return CASE_TYPES
+
+  const templates: any[] = Array.isArray(device.templates) ? device.templates : []
+
+  const filtered = CASE_TYPES.filter((ct) => {
+    if (ct.id === "glass-case" && !isGlassCaseSupportedDevice(device)) {
+      return false
+    }
+    if (templates.length > 0) {
+      const targetKey = ct.id === "dual-case" ? "dual" : ct.id.split("-")[0]
+      return templates.some(
+        (t) =>
+          t.id?.toLowerCase().includes(targetKey) ||
+          t.name?.toLowerCase().includes(targetKey)
+      )
+    }
+    return true
+  })
+
+  return filtered.length > 0 ? filtered : CASE_TYPES.filter((ct) => ct.id !== "glass-case" || isGlassCaseSupportedDevice(device))
+}
 
 export function CustomDesignPage() {
   const navigate = useNavigate()
@@ -91,13 +127,13 @@ export function CustomDesignPage() {
     [productTemplates]
   )
 
-  // Upload-Only items: Mugs, Tumblers/Toddlers (from templates OR directly from categories) + templates without mockups
+  // Upload-Only items: Mugs, Tumblers/Toddlers (from templates OR directly from categories)
   const uploadOnlyItems = useMemo(() => {
     const fromTemplates = productTemplates
       .filter((pt: any) => {
         const catName = pt.category?.name || pt.name || ""
         const isUploadOnlyCat = /mug|toddler|todler|tumbler/i.test(catName)
-        return isUploadOnlyCat || !pt.templates || pt.templates.length === 0
+        return isUploadOnlyCat
       })
       .map((pt: any) => ({
         _id: pt._id,
@@ -125,6 +161,7 @@ export function CustomDesignPage() {
   }, [productTemplates, categories])
 
   const activeDevice = devices.find((d: any) => d._id === selectedDeviceId)
+  const availableCaseTypes = useMemo(() => getAvailableCaseTypes(activeDevice), [activeDevice])
   const active2DItem = twoDItems.find((item: any) => item._id === selectedTargetId)
   const activeUploadOnlyItem = uploadOnlyItems.find((item: any) => item._id === selectedTargetId)
 
@@ -146,6 +183,14 @@ export function CustomDesignPage() {
     templateId?: string
   ) => {
     if (!tempFilename || !targetId || nextMode === "upload-only") {
+      setPreviewData(null)
+      return
+    }
+    const targetTemplates =
+      nextMode === "phone-cover"
+        ? devices.find((d: any) => d._id === targetId)?.templates
+        : twoDItems.find((item: any) => item._id === targetId)?.templates
+    if (!Array.isArray(targetTemplates) || targetTemplates.length === 0) {
       setPreviewData(null)
       return
     }
@@ -172,12 +217,19 @@ export function CustomDesignPage() {
     const file = e.target.files?.[0]
     if (!file) return
 
+    const prevTemp = uploadedFile?.tempFilename
+    const prevPreview = previewData?.previewFilename
+
     setErrorMsg(null)
     setIsUploading(true)
     try {
       const res = await customApi.uploadImage(file)
       const data = res.data?.data
       setUploadedFile(data)
+
+      if (prevTemp || prevPreview) {
+        customApi.discardTempFiles({ tempFilename: prevTemp, previewFilename: prevPreview }).catch(() => {})
+      }
 
       const targetId = mode === "phone-cover" ? selectedDeviceId : selectedTargetId
       if (targetId && mode !== "upload-only") {
@@ -190,7 +242,28 @@ export function CustomDesignPage() {
     }
   }
 
+  const handleDiscardDesign = () => {
+    if (uploadedFile || previewData) {
+      customApi
+        .discardTempFiles({
+          tempFilename: uploadedFile?.tempFilename,
+          previewFilename: previewData?.previewFilename,
+        })
+        .catch(() => {})
+    }
+    setUploadedFile(null)
+    setPreviewData(null)
+    setErrorMsg(null)
+    setAddedSuccess(false)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
+    }
+  }
+
   const handleModeSwitch = (nextMode: Mode) => {
+    if (previewData?.previewFilename) {
+      customApi.discardTempFiles({ previewFilename: previewData.previewFilename }).catch(() => {})
+    }
     setMode(nextMode)
     setPreviewData(null)
     setErrorMsg(null)
@@ -201,8 +274,18 @@ export function CustomDesignPage() {
 
   const handleDeviceChange = (deviceId: string) => {
     setSelectedDeviceId(deviceId)
+    const nextDevice = devices.find((d: any) => d._id === deviceId)
+    const nextAvailable = getAvailableCaseTypes(nextDevice)
+    const nextCaseType = nextAvailable.some((ct) => ct.id === selectedCaseType)
+      ? selectedCaseType
+      : nextAvailable[0]?.id || "dual-case"
+
+    if (nextCaseType !== selectedCaseType) {
+      setSelectedCaseType(nextCaseType)
+    }
+
     if (uploadedFile && deviceId) {
-      generatePreviewIfNeeded(uploadedFile.tempFilename, "phone-cover", deviceId, selectedCaseType)
+      generatePreviewIfNeeded(uploadedFile.tempFilename, "phone-cover", deviceId, nextCaseType)
     }
   }
 
@@ -352,23 +435,37 @@ export function CustomDesignPage() {
                     : "Uploaded Image (Select Model for Mockup)"}
                 </h2>
               </div>
-              {uploadedFile && mode !== "upload-only" && (selectedDeviceId || selectedTargetId) && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    generatePreviewIfNeeded(
-                      uploadedFile.tempFilename,
-                      mode,
-                      mode === "phone-cover" ? selectedDeviceId : selectedTargetId,
-                      selectedCaseType,
-                      selectedSubTemplateId
-                    )
-                  }
-                  className="text-xs font-bold text-neutral-600 hover:text-black flex items-center gap-1 cursor-pointer"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" /> Refresh Preview
-                </button>
-              )}
+              <div className="flex items-center gap-3">
+                {uploadedFile &&
+                  mode !== "upload-only" &&
+                  ((mode === "phone-cover" && activeDevice?.templates?.length > 0) ||
+                    (mode === "2d-product" && active2DItem?.templates?.length > 0)) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      generatePreviewIfNeeded(
+                        uploadedFile.tempFilename,
+                        mode,
+                        mode === "phone-cover" ? selectedDeviceId : selectedTargetId,
+                        selectedCaseType,
+                        selectedSubTemplateId
+                      )
+                    }
+                    className="text-xs font-bold text-neutral-600 hover:text-black flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" /> Refresh Preview
+                  </button>
+                )}
+                {(uploadedFile || previewData) && (
+                  <button
+                    type="button"
+                    onClick={handleDiscardDesign}
+                    className="text-xs font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Discard
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="aspect-[4/5] rounded-2xl bg-[#F8F5F0] border border-black/[0.05] flex items-center justify-center overflow-hidden relative">
@@ -447,7 +544,7 @@ export function CustomDesignPage() {
                         3. Select Case Type
                       </label>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        {CASE_TYPES.map((ct) => (
+                        {availableCaseTypes.map((ct) => (
                           <button
                             key={ct.id}
                             type="button"

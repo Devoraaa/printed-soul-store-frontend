@@ -183,4 +183,6 @@ export const customApi = {
     caseType?: string
     templateId?: string
   }) => api.post("/custom/preview", data),
+  discardTempFiles: (data: { tempFilename?: string; previewFilename?: string }) =>
+    api.delete("/custom/temp", { data }),
 }
