@@ -511,7 +511,7 @@ export function CustomDesignPage() {
                       </label>
                       <select
                         value={selectedBrandId}
-                        onChange={(e) => { setSelectedBrandId(e.target.value); setSelectedDeviceId("") }}
+                        onChange={(e) => { setSelectedBrandId(e.target.value); setSelectedDeviceId(""); setPreviewData(null) }}
                         className="w-full h-11 px-4 rounded-xl border border-neutral-200 bg-neutral-50 text-sm font-semibold"
                       >
                         <option value="">All Brands</option>

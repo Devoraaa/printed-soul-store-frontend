@@ -72,7 +72,7 @@ export function CartPage() {
 
           {items.map((item: any) => {
             const product = item.product
-            const itemId = item._id || product?._id
+            const itemId = item.isCustom ? item._id : product?._id
             const itemName = item.isCustom ? item.name : product?.name
             const itemMaxStock = item.isCustom ? 99 : (product?.stock ?? 99)
             const itemImg = item.isCustom

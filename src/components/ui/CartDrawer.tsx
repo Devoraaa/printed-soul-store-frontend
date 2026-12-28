@@ -134,7 +134,7 @@ export function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
               ) : (
                 <div className="space-y-4">
                   {cart.map((item: any) => {
-                    const itemId = item._id || item.product?._id
+                    const itemId = item.isCustom ? item._id : item.product?._id
                     const itemName = item.isCustom ? item.name : item.product?.name
                     const itemPrice = item.isCustom ? item.price : (item.product?.price ?? item.price)
                     const itemMaxStock = item.isCustom ? 99 : (item.product?.stock ?? 99)
