@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react"
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom"
-import { ShoppingBag, Search, Menu, X, User, Package, LogOut, ChevronDown, Truck, ShieldCheck, Lock, Sparkles, Heart } from "lucide-react"
+import { ShoppingBag, Search, Menu, X, User, Package, LogOut, ChevronDown, ChevronRight, Truck, ShieldCheck, Lock, Sparkles, Heart } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { useAuth } from "../../context/AuthContext"
 import { useCart } from "../../context/CartContext"
